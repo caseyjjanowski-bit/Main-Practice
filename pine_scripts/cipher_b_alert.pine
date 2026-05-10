@@ -1,0 +1,50 @@
+//@version=5
+indicator("Cipher B Double Bottom Alert", overlay=false)
+
+// --- WaveTrend Oscillator (Cipher B core) ---
+n1 = input.int(10, title="Channel Length")
+n2 = input.int(21, title="Average Length")
+obLevel = input.int(60,  title="Overbought Level")
+osLevel = input.int(-60, title="Oversold Level")
+
+ap  = hlc3
+esa = ta.ema(ap, n1)
+d   = ta.ema(math.abs(ap - esa), n1)
+ci  = (ap - esa) / (0.015 * d)
+tci = ta.ema(ci, n2)
+
+wt1 = tci
+wt2 = ta.sma(wt1, 4)
+
+plot(wt1, color=color.green, title="WT1")
+plot(wt2, color=color.red,   title="WT2")
+hline(obLevel,  color=color.red,   linestyle=hline.style_dashed, title="OB")
+hline(osLevel,  color=color.green, linestyle=hline.style_dashed, title="OS")
+hline(0,        color=color.gray,  linestyle=hline.style_dotted)
+
+// --- Dot signals ---
+// Green dot: WT crosses up in oversold zone
+greenDot = ta.crossover(wt1, wt2) and wt2 <= osLevel
+
+// Red dot: WT crosses down in overbought zone
+redDot   = ta.crossunder(wt1, wt2) and wt2 >= obLevel
+
+// --- Double bottom: two green dots, second WT low >= first (higher low in oversold) ---
+prevGreenWT = ta.valuewhen(greenDot, wt2, 1)
+currGreenWT = ta.valuewhen(greenDot, wt2, 0)
+doubleBottomGreen = greenDot and currGreenWT >= prevGreenWT and prevGreenWT <= osLevel
+
+// --- Double top: two red dots, second WT high <= first ---
+prevRedWT = ta.valuewhen(redDot, wt2, 1)
+currRedWT = ta.valuewhen(redDot, wt2, 0)
+doubleTopRed = redDot and currRedWT <= prevRedWT and prevRedWT >= obLevel
+
+plotshape(doubleBottomGreen, style=shape.circle, location=location.bottom, color=color.lime,  size=size.normal, title="Cipher B Green Dot (Buy)")
+plotshape(doubleTopRed,      style=shape.circle, location=location.top,    color=color.red,   size=size.normal, title="Cipher B Red Dot (Sell)")
+plotshape(greenDot and not doubleBottomGreen, style=shape.circle, location=location.bottom, color=color.new(color.green, 60), size=size.small, title="Single Green Dot")
+plotshape(redDot and not doubleTopRed,        style=shape.circle, location=location.top,    color=color.new(color.red, 60),   size=size.small, title="Single Red Dot")
+
+alertcondition(doubleBottomGreen, title="Cipher B Double Bottom Green Dot", message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"cipher_b","signal":"buy","dot":"double_bottom_green","wt1":"{{plot_0}}","wt2":"{{plot_1}}","close":"{{close}}","time":"{{time}}"}')
+alertcondition(doubleTopRed,      title="Cipher B Double Top Red Dot",      message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"cipher_b","signal":"sell","dot":"double_top_red","wt1":"{{plot_0}}","wt2":"{{plot_1}}","close":"{{close}}","time":"{{time}}"}')
+alertcondition(greenDot,          title="Cipher B Green Dot (single)",       message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"cipher_b","signal":"buy","dot":"green","wt1":"{{plot_0}}","wt2":"{{plot_1}}","close":"{{close}}","time":"{{time}}"}')
+alertcondition(redDot,            title="Cipher B Red Dot (single)",         message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"cipher_b","signal":"sell","dot":"red","wt1":"{{plot_0}}","wt2":"{{plot_1}}","close":"{{close}}","time":"{{time}}"}')

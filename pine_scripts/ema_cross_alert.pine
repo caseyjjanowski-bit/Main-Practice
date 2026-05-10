@@ -1,0 +1,30 @@
+//@version=5
+indicator("EMA Cross Alert (10/50/200)", overlay=true)
+
+ema10  = ta.ema(close, 10)
+ema50  = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
+
+plot(ema10,  color=color.blue,   title="10 EMA")
+plot(ema50,  color=color.orange, title="50 EMA")
+plot(ema200, color=color.red,    title="200 EMA")
+
+// 10 EMA crosses 50 EMA
+cross10_50_bull = ta.crossover(ema10, ema50)
+cross10_50_bear = ta.crossunder(ema10, ema50)
+
+// 10 EMA crosses 200 EMA
+cross10_200_bull = ta.crossover(ema10, ema200)
+cross10_200_bear = ta.crossunder(ema10, ema200)
+
+// Alerts
+alertcondition(cross10_50_bull,  title="10 EMA crosses above 50 EMA",  message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"ema_cross","signal":"buy","cross":"10_over_50","close":"{{close}}","time":"{{time}}"}')
+alertcondition(cross10_50_bear,  title="10 EMA crosses below 50 EMA",  message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"ema_cross","signal":"sell","cross":"10_under_50","close":"{{close}}","time":"{{time}}"}')
+alertcondition(cross10_200_bull, title="10 EMA crosses above 200 EMA", message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"ema_cross","signal":"buy","cross":"10_over_200","close":"{{close}}","time":"{{time}}"}')
+alertcondition(cross10_200_bear, title="10 EMA crosses below 200 EMA", message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"ema_cross","signal":"sell","cross":"10_under_200","close":"{{close}}","time":"{{time}}"}')
+
+// Visual markers
+plotshape(cross10_50_bull,  style=shape.triangleup,   location=location.belowbar, color=color.blue,   size=size.small, title="10x50 Bull")
+plotshape(cross10_50_bear,  style=shape.triangledown, location=location.abovebar, color=color.orange, size=size.small, title="10x50 Bear")
+plotshape(cross10_200_bull, style=shape.triangleup,   location=location.belowbar, color=color.green,  size=size.normal, title="10x200 Bull")
+plotshape(cross10_200_bear, style=shape.triangledown, location=location.abovebar, color=color.red,    size=size.normal, title="10x200 Bear")

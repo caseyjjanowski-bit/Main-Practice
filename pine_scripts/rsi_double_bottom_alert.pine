@@ -1,0 +1,34 @@
+//@version=5
+indicator("RSI Double Bottom Alert", overlay=false)
+
+rsiLen    = input.int(14, title="RSI Length")
+rsiSrc    = input.source(close, title="RSI Source")
+obLevel   = input.int(70, title="Overbought Level")
+osLevel   = input.int(30, title="Oversold Level")
+lookback  = input.int(10, title="Lookback Bars for Double Bottom")
+
+rsi = ta.rsi(rsiSrc, rsiLen)
+
+plot(rsi, color=color.purple, title="RSI")
+hline(obLevel, color=color.red,   linestyle=hline.style_dashed)
+hline(osLevel, color=color.green, linestyle=hline.style_dashed)
+hline(50,      color=color.gray,  linestyle=hline.style_dotted)
+
+// Double bottom: two RSI lows both in oversold zone, second low >= first low (higher low)
+rsiLow1 = ta.lowest(rsi, lookback)
+isOversold = rsi <= osLevel
+
+// Detect: current RSI is a local low in oversold, and there was a prior low also in oversold
+prevOversoldLow = ta.valuewhen(isOversold, rsi, 1)
+currOversoldLow = ta.valuewhen(isOversold, rsi, 0)
+
+doubleBottom = isOversold and rsi <= osLevel and currOversoldLow >= prevOversoldLow and prevOversoldLow <= osLevel
+
+// Overbought signal for selling context
+doubleTop = rsi >= obLevel and rsi >= ta.valuewhen(rsi >= obLevel, rsi, 1)
+
+plotshape(doubleBottom, style=shape.circle, location=location.bottom, color=color.lime, size=size.small, title="RSI Double Bottom")
+plotshape(doubleTop,    style=shape.circle, location=location.top,    color=color.red,  size=size.small, title="RSI Double Top")
+
+alertcondition(doubleBottom, title="RSI Double Bottom", message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"rsi_double_bottom","signal":"buy","rsi":"{{plot_0}}","close":"{{close}}","time":"{{time}}"}')
+alertcondition(doubleTop,    title="RSI Double Top",    message='{"symbol":"{{ticker}}","timeframe":"{{interval}}","setup":"rsi_double_top","signal":"sell","rsi":"{{plot_0}}","close":"{{close}}","time":"{{time}}"}')
